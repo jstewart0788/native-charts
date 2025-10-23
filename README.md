@@ -1,50 +1,261 @@
-# Welcome to your Expo app 👋
+# Native Charts
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A React Native and React Native Web compatible Highcharts implementation using WebView.
 
-## Get started
+## Features
 
-1. Install dependencies
+- **Cross-Platform**: Works seamlessly on React Native (iOS/Android) and React Native Web
+- **WebView Communication**: Easy-to-use API for updating chart data via WebView messaging
+- **Multiple Chart Types**: Line, Bar, Pie, Column, Area, Spline, and more
+- **Real-time Updates**: Support for live data streaming and real-time chart updates
+- **TypeScript Support**: Full TypeScript types included
 
-   ```bash
-   npm install
-   ```
+## Installation
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+The required dependencies are already installed:
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Usage
 
-## Learn more
+### Basic Example
 
-To learn more about developing your project with Expo, look at the following resources:
+```tsx
+import React, { useRef } from 'react';
+import HighchartsWebView, { HighchartsWebViewRef } from '@/components/HighchartsWebView';
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+function MyChart() {
+  const chartRef = useRef<HighchartsWebViewRef>(null);
 
-## Join the community
+  const chartOptions = {
+    chart: {
+      type: 'line',
+    },
+    title: {
+      text: 'My Chart',
+    },
+    series: [
+      {
+        name: 'Data Series',
+        data: [1, 2, 3, 4, 5],
+      },
+    ],
+  };
 
-Join our community of developers creating universal apps.
+  return (
+    <HighchartsWebView
+      ref={chartRef}
+      options={chartOptions}
+      onChartReady={() => console.log('Chart ready!')}
+      onError={(error) => console.error('Chart error:', error)}
+    />
+  );
+}
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### Updating Chart Data
+
+The `HighchartsWebView` component exposes methods via ref to update chart data:
+
+#### Update All Series Data
+
+```tsx
+// Update all series with new data
+const newData = [
+  [1, 2, 3, 4, 5],  // Series 0
+  [2, 4, 6, 8, 10], // Series 1
+];
+chartRef.current?.updateData(newData);
+```
+
+#### Update Single Series
+
+```tsx
+// Update specific series by index
+const newData = {
+  seriesIndex: 0,
+  data: [5, 4, 3, 2, 1],
+};
+chartRef.current?.updateData(newData);
+```
+
+#### Add Single Point (Real-time)
+
+```tsx
+// Add a point to a specific series
+// The third parameter (shift) removes the first point if true
+const newPoint = {
+  x: new Date().getTime(),
+  y: Math.random() * 100,
+};
+chartRef.current?.addPoint(0, newPoint, true);
+```
+
+#### Update Chart Options
+
+```tsx
+// Update entire chart configuration
+chartRef.current?.updateOptions(newChartOptions);
+```
+
+### Real-time Data Updates
+
+For live data streaming:
+
+```tsx
+React.useEffect(() => {
+  const interval = setInterval(() => {
+    const newPoint = {
+      x: new Date().getTime(),
+      y: Math.random() * 100,
+    };
+    chartRef.current?.addPoint(0, newPoint, true);
+  }, 1000);
+
+  return () => clearInterval(interval);
+}, []);
+```
+
+## Available Chart Types
+
+The repository includes examples for:
+
+- **Line Chart** - Trends over time
+- **Bar Chart** - Horizontal comparisons
+- **Pie Chart** - Proportions and percentages
+- **Column Chart** - Vertical comparisons
+- **Area Chart** - Volume over time
+- **Spline Chart** - Smooth curves
+- **Real-time Chart** - Live data streaming
+
+All examples are available in `components/chartExamples.ts`.
+
+## API Reference
+
+### HighchartsWebView Props
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `options` | `HighchartsOptions` | Highcharts configuration object |
+| `onChartReady` | `() => void` | Callback when chart is initialized |
+| `onError` | `(error: string) => void` | Callback for errors |
+| `style` | `ViewStyle` | Custom styles for the container |
+
+### HighchartsWebView Methods (via ref)
+
+| Method | Parameters | Description |
+|--------|------------|-------------|
+| `updateData` | `data: any[][] \| { seriesIndex: number; data: any[] }` | Update chart data |
+| `addPoint` | `seriesIndex: number, point: any, shift?: boolean` | Add single data point |
+| `updateOptions` | `options: HighchartsOptions` | Update chart configuration |
+
+## WebView Communication
+
+The component uses `postMessage` to communicate between React Native and the WebView:
+
+### Messages from React Native → WebView
+
+- `init` - Initialize chart with options
+- `updateData` - Update chart data
+- `addPoint` - Add single point to series
+- `updateOptions` - Update chart options
+
+### Messages from WebView → React Native
+
+- `ready` - WebView is loaded and ready
+- `chartCreated` - Chart has been created
+- `dataUpdated` - Data has been updated
+- `pointAdded` - Point has been added
+- `error` - An error occurred
+
+## Running the App
+
+```bash
+# Start the development server
+npm start
+
+# Run on iOS
+npm run ios
+
+# Run on Android
+npm run android
+
+# Run on Web
+npm run web
+```
+
+## Project Structure
+
+```
+native-charts/
+├── app/
+│   ├── index.tsx                 # Main demo app
+│   └── _layout.tsx              # App layout
+├── components/
+│   ├── HighchartsWebView.tsx    # Main component
+│   ├── chartExamples.ts         # Example configurations
+│   └── highcharts-template.html # HTML template (reference)
+├── types/
+│   └── highcharts.d.ts          # TypeScript definitions
+└── package.json
+```
+
+## TypeScript Support
+
+Full TypeScript types are provided in `types/highcharts.d.ts`. The main types include:
+
+- `HighchartsConfig` - Complete chart configuration
+- `HighchartsOptions` - Chart options interface
+- `SeriesOptions` - Series configuration
+- `WebViewMessage` - Message types for communication
+
+## Platform Differences
+
+### React Native (iOS/Android)
+- Uses WebView with inline HTML
+- Loads Highcharts from CDN
+- Communication via `postMessage`
+
+### React Native Web
+- Uses `@highcharts/react` wrapper with dynamic imports
+- Direct DOM manipulation
+- No WebView overhead
+- Instant updates with no message passing delay
+
+> **Note:** For detailed web platform information, troubleshooting, and optimization tips, see [WEB_PLATFORM_NOTES.md](./WEB_PLATFORM_NOTES.md)
+
+## Tips and Best Practices
+
+1. **Performance**: For real-time updates, use `addPoint` with `shift: true` to limit data points
+2. **Animations**: Disable animations for better performance on mobile: `chart: { animation: false }`
+3. **Background**: Use transparent background for better integration: `chart: { backgroundColor: 'transparent' }`
+4. **Memory**: Clear intervals in cleanup functions to prevent memory leaks
+5. **Error Handling**: Always provide `onError` callback to catch issues
+
+## Troubleshooting
+
+### Charts not displaying
+- **Mobile**: Check that WebView has internet access (for CDN)
+- **Mobile**: Verify `javaScriptEnabled={true}` on WebView
+- **Web**: Check browser console for import/module errors
+- **Web**: Clear cache with `rm -rf .expo node_modules/.cache` and restart
+- Check console for JavaScript errors
+
+### Data not updating
+- Ensure chart ref is attached: `ref={chartRef}`
+- Verify chart is ready before calling methods
+- Check data format matches series structure
+
+### TypeScript errors
+- Import types from `@/components/HighchartsWebView`
+- Use provided type definitions in `types/highcharts.d.ts`
+
+## License
+
+MIT
+
+## Contributing
+
+Feel free to submit issues and enhancement requests!

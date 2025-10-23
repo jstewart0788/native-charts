@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "cimsense-charts",
-    "slug": "cimsense-charts",
+    "name": "native-charts",
+    "slug": "native-charts",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "cimsensecharts",
+    "scheme": "nativecharts",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {

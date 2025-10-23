@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        #container {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div id="container"></div>
+
+    <script src="https://code.highcharts.com/highcharts.js"></script>
+    <script src="https://code.highcharts.com/modules/exporting.js"></script>
+    <script src="https://code.highcharts.com/modules/export-data.js"></script>
+    <script src="https://code.highcharts.com/modules/accessibility.js"></script>
+
+    <script>
+        let chart = null;
+
+        // Function to create or update chart
+        function updateChart(options) {
+            try {
+                if (chart) {
+                    chart.destroy();
+                }
+
+                // Merge options with defaults
+                const defaultOptions = {
+                    chart: {
+                        animation: false,
+                        backgroundColor: 'transparent'
+                    },
+                    credits: {
+                        enabled: false
+                    },
+                    exporting: {
+                        enabled: false
+                    }
+                };
+
+                const mergedOptions = {
+                    ...defaultOptions,
+                    ...options,
+                    chart: {
+                        ...defaultOptions.chart,
+                        ...(options.chart || {}),
+                        renderTo: 'container'
+                    }
+                };
+
+                chart = Highcharts.chart(mergedOptions);
+
+                // Send success message back to React Native
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                        type: 'chartCreated',
+                        success: true
+                    }));
+                }
+            } catch (error) {
+                console.error('Error creating chart:', error);
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                        type: 'error',
+                        message: error.message
+                    }));
+                }
+            }
+        }
+
+        // Function to update chart data
+        function updateChartData(data) {
+            try {
+                if (!chart) {
+                    throw new Error('Chart not initialized');
+                }
+
+                if (Array.isArray(data)) {
+                    // Update all series
+                    data.forEach((seriesData, index) => {
+                        if (chart.series[index]) {
+                            chart.series[index].setData(seriesData, false);
+                        }
+                    });
+                    chart.redraw();
+                } else if (typeof data === 'object') {
+                    // Update specific series by index
+                    const { seriesIndex, data: seriesData } = data;
+                    if (chart.series[seriesIndex]) {
+                        chart.series[seriesIndex].setData(seriesData, true);
+                    }
+                }
+
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                        type: 'dataUpdated',
+                        success: true
+                    }));
+                }
+            } catch (error) {
+                console.error('Error updating chart data:', error);
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                        type: 'error',
+                        message: error.message
+                    }));
+                }
+            }
+        }
+
+        // Function to add a data point
+        function addPoint(seriesIndex, point, shift = false) {
+            try {
+                if (!chart || !chart.series[seriesIndex]) {
+                    throw new Error('Series not found');
+                }
+
+                chart.series[seriesIndex].addPoint(point, true, shift);
+
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                        type: 'pointAdded',
+                        success: true
+                    }));
+                }
+            } catch (error) {
+                console.error('Error adding point:', error);
+                if (window.ReactNativeWebView) {
+                    window.ReactNativeWebView.postMessage(JSON.stringify({
+                        type: 'error',
+                        message: error.message
+                    }));
+                }
+            }
+        }
+
+        // Listen for messages from React Native
+        window.addEventListener('message', function(event) {
+            try {
+                const message = JSON.parse(event.data);
+
+                switch (message.type) {
+                    case 'init':
+                        updateChart(message.options);
+                        break;
+                    case 'updateData':
+                        updateChartData(message.data);
+                        break;
+                    case 'addPoint':
+                        addPoint(message.seriesIndex, message.point, message.shift);
+                        break;
+                    case 'updateOptions':
+                        updateChart(message.options);
+                        break;
+                    default:
+                        console.warn('Unknown message type:', message.type);
+                }
+            } catch (error) {
+                console.error('Error handling message:', error);
+            }
+        });
+
+        // For Android
+        document.addEventListener('message', function(event) {
+            window.dispatchEvent(new MessageEvent('message', { data: event.data }));
+        });
+
+        // Notify React Native that WebView is ready
+        if (window.ReactNativeWebView) {
+            window.ReactNativeWebView.postMessage(JSON.stringify({
+                type: 'ready'
+            }));
+        }
+    </script>
+</body>
+</html>
